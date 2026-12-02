@@ -8,9 +8,9 @@
     "STORAGE_MODE": "linode",
     "UPLOADS_ENABLED": "false",
     "FRONTEND_ORIGIN": "https://send.weekendwebsolutions.com",
-    "S3_ENDPOINT": "https://REPLACE-WITH-LINODE-ENDPOINT.example",
-    "S3_REGION": "REPLACE",
-    "S3_BUCKET": "REPLACE"
+    "S3_ENDPOINT": "https://us-east-1.linodeobjects.com",
+    "S3_REGION": "us-east-1",
+    "S3_BUCKET": "weekendsend"
   },
   "durable_objects": { "bindings": [{ "name": "TRANSFERS", "class_name": "TransferService" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TransferService"] }],
