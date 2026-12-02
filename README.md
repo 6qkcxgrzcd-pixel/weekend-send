@@ -2,7 +2,7 @@
 
 A free Weekend Web branded encrypted file sender, forked from [RelaySecret](https://github.com/santrancisco/relaysecret), independently deployed on **Cloudflare Pages + a dedicated API Worker + a SQLite-backed Durable Object + private Linode Object Storage**. No Docker, Redis, or production Node service. Node is only a development/build dependency. The Weekend Web marketing site is a separate project and is not imported.
 
-**Status:** local implementation. Nothing has been deployed, provisioned, or connected to production DNS. The production configuration deliberately starts with uploads disabled and placeholder endpoints. Live Linode interoperability remains a deployment gate; no account credentials have been used.
+**Status:** live at [send.weekendwebsolutions.com](https://send.weekendwebsolutions.com/), with the separate API at `https://weekend-send.susqmailpost.workers.dev` and private Linode storage in the Newark `weekendsend` bucket. Uploads are enabled. The live browser flow verified copied links, wrong-password rejection, exact-byte password-protected downloads and sender deletion; a Linode HEAD check confirmed the test object was physically removed. The public source archive was checked for credential exclusion. Production keys are encrypted Worker runtime secrets; local keys remain in ignored `.dev.vars`. The service allows 10 creates per IP hash/hour; the other quotas below remain enforced.
 
 ## Run locally
 
@@ -86,7 +86,7 @@ Local keys: open `.dev.vars` in the repository root and replace only its placeho
 
 References: [Pages Git integration](https://developers.cloudflare.com/pages/configuration/git-integration/), [Workers Builds configuration and runtime secrets](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).
 
-## Deployment steps — not executed
+## Deployment reference for another instance
 
 Use **new resources only**. Do not edit the existing `weekendwebsite` Worker or its DNS/routes.
 

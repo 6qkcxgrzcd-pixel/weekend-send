@@ -45,3 +45,9 @@ Weekend Web replaced the frontend with a standalone upload/copy/download interfa
 - Worker rate-limit binding: https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
 
 Akamai documents endpoint differences and AWS SDK checksum incompatibilities. This small WebCrypto signer does not add SDK checksum headers; it uses a fixed-size body, HTTPS and the existing SigV4 UNSIGNED-PAYLOAD path. Confirm the actual endpoint supports that request shape. Account-specific price/endpoint behavior still needs confirmation before deployment. No production access was needed for this source audit.
+
+## Live deployment validation
+
+The deployed fork at https://send.weekendwebsolutions.com/ passed browser upload/copy/download checks, wrong-password rejection, exact-byte decryption, sender deletion and missing-link checks against real Linode storage. A signed Linode HEAD request confirmed the protected test object was absent after deletion. Browser checks confirmed fragment keys and passwords were not transmitted, and the browser made no storage requests. The published source archive contains neither local private configuration nor the Linode credentials.
+
+Live testing exposed a Workers-specific incompatibility in our S3 adapter: Workers rejects Fetch redirect mode `error`. The adapter now uses `manual` and rejects non-success redirect responses, with a regression check. Unexpected-error diagnostics redact credentials, bearer tokens and signed URLs before logging; public responses remain generic. The per-IP create allowance was raised from five to ten per hour at the owner's request; other quotas are unchanged. All 15 service/crypto checks pass.
