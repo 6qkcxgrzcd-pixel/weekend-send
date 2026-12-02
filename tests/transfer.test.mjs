@@ -144,3 +144,21 @@ test('active upload concurrency cap and bounded cleanup batches',async()=>{
   assert.equal((await f.storage.get('stats')).count,3);assert.ok(f.storage.alarm>Date.now());
   await f.service.cleanup();assert.equal((await f.storage.get('stats')).count,1);
 });
+
+test('S3 adapter uses Workers-compatible manual redirect handling and rejects redirects', async()=>{
+  const originalFetch=globalThis.fetch;
+  const env={STORAGE_MODE:'linode',S3_ENDPOINT:'https://us-east-1.linodeobjects.com',S3_REGION:'us-east-1',S3_BUCKET:'test-bucket',S3_ACCESS_KEY_ID:'test-key-id',S3_SECRET_ACCESS_KEY:'test-secret'};
+  const requests=[];
+  globalThis.fetch=async(url,init)=>{
+    assert.equal(init.redirect,'manual');
+    requests.push(init.method);
+    return new Response(null,{status:307,headers:{Location:'https://unexpected.example/'}});
+  };
+  try {
+    const store=storageFor(env);
+    await assert.rejects(store.put('test',new Uint8Array([1])),{status:503});
+    await assert.rejects(store.get('test'),{status:503});
+    await assert.rejects(store.delete('test'),{status:503});
+    assert.deepEqual(requests,['PUT','GET','DELETE']);
+  } finally { globalThis.fetch=originalFetch; }
+});

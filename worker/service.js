@@ -33,7 +33,7 @@ export function storageFor(env) {
     const signed = await presignR2({ method, endpoint: env.S3_ENDPOINT, region: env.S3_REGION, bucket: env.S3_BUCKET, key,
       accessKeyId: env.S3_ACCESS_KEY_ID, secretAccessKey: env.S3_SECRET_ACCESS_KEY, expiresIn: 60, signedHeaders: headers });
     // Signed URLs and storage credentials remain entirely server-side. No redirects.
-    const response = await fetch(signed.url, { method, headers, body, redirect: 'error', signal: AbortSignal.timeout(30000) });
+    const response = await fetch(signed.url, { method, headers, body, redirect: 'manual', signal: AbortSignal.timeout(30000) });
     if (!response.ok && !(method === 'DELETE' && response.status === 404)) fail('Storage temporarily unavailable.', 503);
     return response;
   };
