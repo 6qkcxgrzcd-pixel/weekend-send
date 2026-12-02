@@ -6,7 +6,7 @@
   "workers_dev": true,
   "vars": {
     "STORAGE_MODE": "linode",
-    "UPLOADS_ENABLED": "false",
+    "UPLOADS_ENABLED": "true",
     "FRONTEND_ORIGIN": "https://send.weekendwebsolutions.com",
     "S3_ENDPOINT": "https://us-east-1.linodeobjects.com",
     "S3_REGION": "us-east-1",
