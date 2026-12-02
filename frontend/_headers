@@ -1,33 +1,7 @@
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' <WORKER_ORIGIN_PLACEHOLDER> https://*.r2.cloudflarestorage.com; img-src 'self' data: blob:; font-src 'self'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; media-src 'none'; manifest-src 'self'; worker-src 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'
-  Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Resource-Policy: same-origin
-  Cross-Origin-Embedder-Policy: require-corp
-  Referrer-Policy: strict-origin-when-cross-origin
-  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
-  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
-  Permissions-Policy: clipboard-read=(self), clipboard-write=(self), camera=(), microphone=(), geolocation=(), interest-cohort=()
-  Cache-Control: no-cache, must-revalidate
-
-# HTML entry points: never serve a stale shell. ETag/304 still keeps it cheap.
-/
-  Cache-Control: no-cache, must-revalidate
-/index.html
-  Cache-Control: no-cache, must-revalidate
-/tunnel/
-  Cache-Control: no-cache, must-revalidate
-/tunnel/index.html
-  Cache-Control: no-cache, must-revalidate
-/clipboard/
-  Cache-Control: no-cache, must-revalidate
-/clipboard/index.html
-  Cache-Control: no-cache, must-revalidate
-
-# Static assets are not content-hashed yet. Force revalidation on every
-# request so a deploy is picked up immediately. ETag/304 keeps the bytes
-# off the wire when nothing changed.
-/assets/*
-  Cache-Control: no-cache, must-revalidate
-/js/*
-  Cache-Control: no-cache, must-revalidate
+  X-Frame-Options: DENY
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow

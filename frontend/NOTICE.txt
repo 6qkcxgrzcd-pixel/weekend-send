@@ -1,0 +1,21 @@
+Weekend Send — a modified version of RelaySecret
+Copyright (C) 2026 Weekend Web (modifications).
+Upstream RelaySecret by santrancisco and contributors:
+https://github.com/santrancisco/relaysecret
+Pinned upstream: 260057fcf7ba55f7fc7acbc7a9254d7ce12f59fe
+
+This application is free software under the GNU General Public License,
+version 3. The original full license is available at ./LICENSE.txt.
+It is distributed WITHOUT ANY WARRANTY, including implied warranties of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the license.
+
+Modified 2026-12-01: Weekend Web interface; isolated Pages frontend and API
+Worker; Linode S3 endpoint support; sender upload/delete capabilities;
+strict limits, expiry and retrying cleanup; configuration, tests and docs.
+The RelaySecret crypto module is unchanged. Our modifications are GPLv3.
+
+Download the matching complete application source at ./source.zip.
+The archive includes the build scripts, Worker source, lockfile, upstream
+snapshots and configuration needed to run/modify this version. It excludes
+credentials, transferred files and the separate Weekend Web marketing site.
+See README.md and UPSTREAM.md in the archive for build and update instructions.

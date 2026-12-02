@@ -1,169 +1,30 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Relay Secret — Send encrypted messages &amp; files</title>
-  <meta name="description" content="Send messages and files encrypted in your browser. The server never sees plaintext — the key stays in the URL fragment.">
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
-  <link rel="stylesheet" href="/assets/tokens.css">
-  <link rel="stylesheet" href="/assets/app.css">
-  <script src="/assets/config.js"></script>
-  <script src="/assets/qrcode.js"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weekend Send | Weekend Web</title>
+  <meta name="description" content="Free encrypted file sharing from Weekend Web. Upload a file, copy the private link, and let it expire.">
+  <meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="./assets/app.css">
+  <script type="module" src="./assets/app.js"></script>
 </head>
 <body>
-  <span id="forkongithub"><a href="https://github.com/santrancisco/relaysecret" target="_blank" rel="noopener">Fork me on GitHub</a></span>
-
-  <header class="site-header">
-    <p class="wordmark"><a href="/">Relay Secret</a></p>
-    <nav aria-label="Main navigation">
-      <a href="/" class="active" aria-current="page">Send</a>
-      <a href="/tunnel/">Tunnel</a>
-      <a href="/clipboard/">Clipboard</a>
-    </nav>
-    <p class="tagline">Encrypt messages &amp; files in your browser. The server never sees plaintext.</p>
-  </header>
-
-  <main class="page">
-    <div class="card" id="sendCard">
-
-      <!-- Tab bar -->
-      <div class="tabs" role="tablist" aria-label="Mode">
-        <button id="tabMsg"  role="tab" aria-selected="true"  aria-controls="paneMsg"  type="button">Encrypt message</button>
-        <button id="tabFile" role="tab" aria-selected="false" aria-controls="paneFile" type="button">Encrypt file</button>
-        <button id="tabDec"  role="tab" aria-selected="false" aria-controls="paneDec"  type="button">Decrypt</button>
-      </div>
-
-      <!-- ── Encrypt: message ──────────────────────────────── -->
-      <section id="paneMsg" role="tabpanel" aria-labelledby="tabMsg" class="stack">
-        <h2>Encrypt a message</h2>
-        <div class="field">
-          <label for="msgInput">Secret message</label>
-          <textarea id="msgInput" placeholder="Type your secret message here…" maxlength="5000" autocomplete="off" spellcheck="false"></textarea>
-        </div>
-      </section>
-
-      <!-- ── Encrypt: file ─────────────────────────────────── -->
-      <section id="paneFile" role="tabpanel" aria-labelledby="tabFile" class="stack hidden">
-        <h2>Encrypt a file</h2>
-        <p class="muted">No fixed size limit — large files are streamed in encrypted chunks. The filename is stored unencrypted in metadata; rename before uploading if that matters.</p>
-        <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Drop zone — drag a file here or click to select">
-          <div id="dzIdleContent">
-            <p>Drag &amp; drop a file here, or <a href="#" id="dzPick"><strong>click to browse</strong></a>.</p>
-            <p class="file-info" id="dzFileInfo"></p>
-          </div>
-          <div id="dzDoneContent" class="hidden">
-            <p class="dz-done-label">Uploaded successfully</p>
-            <p class="dz-done-name" id="dzDoneName"></p>
-          </div>
-        </div>
-        <button id="btnUploadAnother" type="button" class="hidden">Upload another file</button>
-        <input type="file" id="fileInput" class="hidden" autocomplete="off">
-        <input id="filenameInput" type="hidden" autocomplete="off">
-      </section>
-
-      <!-- ── Shared encrypt options ────────────────────────── -->
-      <section id="encOptions" class="stack">
-        <div class="field">
-          <label for="passInput">Password <span class="subtle">(optional — extra layer on top of the URL key)</span></label>
-          <input id="passInput" type="password" autocomplete="new-password" placeholder="Leave blank to rely on the URL key alone">
-        </div>
-        <div class="field-row">
-          <div class="field" style="margin-bottom:0">
-            <label for="expireSelect">Expires after</label>
-            <select id="expireSelect">
-              <option value="1">1 day</option>
-              <option value="2">2 days</option>
-              <option value="3">3 days</option>
-              <option value="4">4 days</option>
-              <option value="5">5 days</option>
-              <option value="10">10 days</option>
-            </select>
-          </div>
-          <div class="field" style="margin-bottom:0">
-            <label for="regionSelect">Data region</label>
-            <select id="regionSelect">
-              <option value="us">United States</option>
-              <option value="eu">Europe</option>
-              <option value="apac">Asia-Pacific</option>
-            </select>
-          </div>
-        </div>
-        <div class="checkbox-row">
-          <input type="checkbox" id="dodInput">
-          <label for="dodInput">Delete on first download</label>
-        </div>
-        <div class="row">
-          <button id="btnEncrypt" class="primary" type="button" disabled>Encrypt &amp; Upload</button>
-          <span id="encStatus" class="muted grow" role="status" aria-live="polite"></span>
-        </div>
-        <div id="encProgress" class="hidden" role="status" aria-live="polite"></div>
-        <div id="uploadBar"   class="hidden" role="progressbar" aria-label="Upload progress"></div>
-      </section>
-
-      <!-- ── Encrypt result ────────────────────────────────── -->
-      <section id="paneResult" class="stack hidden url-result">
-        <h2>Share this URL</h2>
-        <p class="muted">Only share with trusted recipients. The <code>#fragment</code> at the end is the key — it never leaves your browser or reaches any server.</p>
-        <div class="code-block" id="shareUrlBlock" aria-label="Share URL"></div>
-        <div class="qr-wrap">
-          <div id="shareQr" class="qr-code" role="img" aria-label="QR code for the share URL"></div>
-          <p class="qr-hint muted">Scan with a phone camera to open on mobile.</p>
-        </div>
-        <div class="row">
-          <button id="btnCopyUrl" class="primary" type="button">Copy URL</button>
-          <button id="btnNewSend" type="button">Send another</button>
-        </div>
-      </section>
-
-      <!-- ── Decrypt ───────────────────────────────────────── -->
-      <section id="paneDec" role="tabpanel" aria-labelledby="tabDec" class="stack hidden">
-        <h2>Decrypt</h2>
-        <p id="decMeta" class="muted">Paste a Relay Secret URL into the address bar to begin — or this tab opens automatically when one is detected.</p>
-        <div class="field">
-          <label for="decPassInput">Password <span class="subtle">(if the sender set one)</span></label>
-          <input id="decPassInput" type="password" autocomplete="off" placeholder="Leave blank if no password was set">
-        </div>
-        <div class="row">
-          <button id="btnDecrypt" class="primary" type="button" disabled>Download &amp; Decrypt</button>
-          <span id="decStatus" class="muted grow" role="status" aria-live="polite"></span>
-        </div>
-        <div id="decProgress" class="hidden" role="status" aria-live="polite"></div>
-        <div id="downloadBar" class="hidden" role="progressbar" aria-label="Download progress"></div>
-        <div id="decResult" class="stack hidden">
-          <textarea id="decMsgOut" class="hidden" readonly aria-label="Decrypted message"></textarea>
-          <img id="decImg" class="preview hidden" alt="Decrypted image preview">
-          <div class="row">
-            <a id="decDownload" class="btn primary hidden" download>Save decrypted file</a>
-            <button id="btnDelete" class="hidden" type="button">Delete from server</button>
-          </div>
-        </div>
-      </section>
-
-    </div><!-- /card -->
-
-    <!-- FAQ -->
-    <div class="card faq" aria-label="Frequently asked questions">
-      <h2>FAQ</h2>
-      <details>
-        <summary>Does your server ever see my data?</summary>
-        <p>No. Everything is encrypted in your browser with AES-GCM-256 before upload. The key is derived from a random value in the URL fragment (<code>#…</code>), which browsers never send to servers.</p>
-      </details>
-      <details>
-        <summary>Is the encryption quantum-safe?</summary>
-        <p>The symmetric layer — AES-GCM-256 with a PBKDF2-SHA256-derived key — is considered post-quantum safe. A quantum computer running Grover's algorithm halves the effective key length, so AES-256 retains 128 bits of post-quantum security, which remains far beyond any foreseeable attack. The key exchange uses a random secret embedded in the URL fragment rather than an asymmetric handshake, so there is no Shor-vulnerable RSA or elliptic-curve step to worry about.</p>
-      </details>
-      <details>
-        <summary>How big can a file be?</summary>
-        <p>There is no fixed size limit. Files up to 500 MB are encrypted in one pass; files above that are split into 128 MB chunks, each independently encrypted, and streamed directly to R2 via multipart upload — so your browser never holds the whole file in memory. Decryption is also streamed chunk-by-chunk straight to disk. In practice the ceiling is set by Cloudflare R2's multipart limit (~1.25 TB at 128 MB per part).</p>
-      </details>
-      <details>
-        <summary>Can I trust you?</summary>
-        <p>The full site and Worker source are open on <a href="https://github.com/santrancisco/relaysecret" target="_blank" rel="noopener">GitHub</a>. Read every line yourself, or fork it and run your own instance. Open the network tab while you use the site — you'll only ever see ciphertext leaving your machine.</p>
-      </details>
-    </div>
+  <header><a class="brand" href="https://weekendwebsolutions.com/">weekend<span>web</span><span class="brand-mark" aria-hidden="true">✳</span></a><a href="https://weekendwebsolutions.com/tools/">Free tools</a></header>
+  <main>
+    <section class="intro"><p class="eyebrow">A LITTLE LESS FRICTION</p><h1>Send it.<br><em>Keep it private.</em></h1><p>Files for the people who need them.<br>Encrypted in your browser. Gone when time’s up.</p><div class="stamp">Weekend Send · Free. No account.</div></section>
+    <section class="transfer" aria-label="Weekend Send">
+      <div class="card-top"><h2>Weekend Send</h2><span>ENCRYPTED FILE SHARING</span></div>
+      <form id="upload-form">
+        <label class="drop" id="drop"><span class="file-icon" aria-hidden="true">＋</span><strong>Choose a file to send</strong><span id="file-label">or drop it here · up to 10 MiB</span><input id="file" type="file" required aria-label="Choose a file to send"></label>
+        <div class="options"><label>Keep it available for<select id="ttl"><option value="3600">1 hour</option><option value="86400" selected>1 day</option><option value="259200">3 days</option></select></label><label>Password <span class="muted">(optional)</span><input type="password" id="password" autocomplete="new-password" maxlength="256" placeholder="Add extra protection"></label></div>
+        <button id="upload" type="submit">Encrypt & create link</button>
+        <p class="note">The full link unlocks your file. Share it privately, and send any password separately.</p>
+      </form>
+      <section id="shared" hidden aria-label="Your share link"><div class="success-mark" aria-hidden="true">✓</div><h3>Ready to send.</h3><p>Your file is encrypted. Copy the full link for your recipient.</p><label>Private download link<input id="share-link" type="text" readonly></label><button id="copy">Copy link</button><p id="expiry"></p><div class="actions"><button class="secondary" id="delete">Delete transfer now</button><a href="./">Send another file</a></div><p class="note">Keep this tab open to use the delete button. The sender’s delete token is never included in the share link.</p></section>
+      <form id="receive" hidden><p class="eyebrow">SOMEONE SENT YOU A FILE</p><h3 id="receive-name">Your private delivery.</h3><p id="receive-info">Checking transfer…</p><label id="receive-password-label">Password <span class="muted">(if provided by sender)</span><input id="receive-password" type="password" autocomplete="off" maxlength="256"></label><button id="download" type="submit" disabled>Decrypt & download</button><p class="note">Decryption happens here, on your device. Downloads remain available until the transfer expires or the sender deletes it.</p><a href="./">Send a file of your own</a></form>
+      <p id="status" role="status" aria-live="polite"></p><noscript>This tool needs JavaScript and a browser with Web Crypto.</noscript>
+    </section>
+    <section class="details" aria-label="How privacy works"><article><h2>Only the link holds the key.</h2><p>Your browser encrypts the file before upload. The key stays after the # in the link, which browsers don’t send to the server.</p></article><article><h2>A short stay, by design.</h2><p>Choose one hour, one day, or three days. Access stops at expiry; stored copies are removed by a background cleanup job.</p></article><article><h2>Simple, with sensible limits.</h2><p>One file, up to 10 MiB. Usage limits keep this free service available. The service sees file size, timing, and connection information; the file name stays in your link.</p></article></section>
   </main>
-
-  <script type="module" src="/assets/send.js"></script>
-</body>
-</html>
+  <footer><span>A useful little tool from Weekend Web.</span><div><a href="./NOTICE.txt">Source & license notices</a><a href="./source.zip">Download source (GPLv3)</a><a href="./LICENSE.txt">License & no warranty</a><a href="https://github.com/santrancisco/relaysecret">Based on RelaySecret</a></div></footer>
+</body></html>

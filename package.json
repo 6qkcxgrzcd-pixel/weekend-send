@@ -1,0 +1,25 @@
+{
+  "name": "weekend-send",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "dev": "npm run build && wrangler dev --local --config wrangler.local.jsonc --port 8787",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/transfer.test.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "check:worker": "wrangler deploy --config wrangler.jsonc --dry-run --outdir dist-worker"
+  },
+  "engines": {
+    "node": ">=24 <27"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.0",
+    "jszip": "3.10.2",
+    "wrangler": "4.170.0"
+  },
+  "overrides": {
+    "ws": "8.23.0"
+  }
+}
