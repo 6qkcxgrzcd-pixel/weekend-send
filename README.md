@@ -58,11 +58,39 @@ All defaults are enforced in `worker/service.js`, not just the UI:
 
 The public service is free for users, not guaranteed zero-cost to operate. Anonymous quotas can be exhausted maliciously. Before a broader launch add Cloudflare abuse rules/Turnstile if necessary and set account billing notifications. Application quotas bound application-authorized storage/egress, not all possible Cloudflare request charges. A single Durable Object is deliberately a low-volume coordinator, not a high-throughput architecture.
 
+## GitHub to Cloudflare deployment settings
+
+Production frontend: **https://send.weekendwebsolutions.com**. Use two separate Cloudflare projects connected to `6qkcxgrzcd-pixel/weekend-send`, production branch **master**. No GitHub Actions deployment token or Linode secrets in GitHub are required: Cloudflare builds directly from the repository. The checked-in GitHub Actions workflow only validates code; it does not deploy.
+
+| Setting | Pages frontend | Dedicated API Worker |
+| --- | --- | --- |
+| Project name | `weekend-send` | `weekend-send-api` |
+| Git repository | `6qkcxgrzcd-pixel/weekend-send` | Same repository |
+| Production branch | `master` | `master` |
+| Root directory | Repository root | Repository root |
+| Framework preset | None | Worker module specified in `wrangler.jsonc` |
+| Build command | `npm ci && npm run build` | `npm ci && npm test` |
+| Output directory | `dist` | Not applicable |
+| Deploy command | Pages handles publication | `npm run deploy:worker` |
+| Node version | `NODE_VERSION=24` | `NODE_VERSION=24` |
+| Public build variable | `PUBLIC_WEEKEND_SEND_API_URL=https://ACTUAL-API-WORKER.workers.dev` | None |
+| Runtime secrets | None | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `IP_HASH_SECRET` |
+
+Choose **Pages / Import an existing Git repository** for the frontend, rather than accepting a combined Worker/static-assets auto-configuration. Pages serves only `dist`; the root `wrangler.jsonc` belongs to the separate API Worker and must not be converted into a Pages Functions configuration. For the Worker, use Workers Builds and the explicit deploy command above. Do not use `wrangler.local.jsonc` for deployment. Disable automatic preview deployments initially; previews must not use production storage credentials. Keep `UPLOADS_ENABLED=false` until the controlled Linode smoke test is approved.
+
+Once production setup is authorized, set the API Worker's three secrets under **Settings > Variables and Secrets** as encrypted secrets. Workers **build** variables are not runtime secrets. The local `.dev.vars` file never uploads itself or synchronizes to Cloudflare; enter production values directly into Cloudflare. Fill the non-secret bucket/endpoint/region placeholders in `wrangler.jsonc` before the first usable deployment. `FRONTEND_ORIGIN` is already set to `https://send.weekendwebsolutions.com`; Wrangler owns this ordinary variable and reapplies it on each deploy.
+
+After the API Worker exists, copy its actual `workers.dev` origin (without a trailing slash) into the Pages build variable and rebuild Pages. When approved, add **send.weekendwebsolutions.com** in the Pages project's **Custom domains** flow; this is a later DNS change, not part of local preparation. The Pages-generated hostname is only an initial verification URL: production API CORS deliberately accepts the custom frontend origin. Do not create a CNAME or Worker route before approval, and do not edit the existing Weekend Web deployment.
+
+Local keys: open `.dev.vars` in the repository root and replace only its placeholders. The file is Git-ignored, owner-readable/writable only when created by this setup, and excluded from the source archive. `npm run dev` continues to use the local storage emulator; adding keys does not contact Linode. A Linode integration test also needs the bucket's non-secret endpoint/region/name and an explicitly configured test invocation.
+
+References: [Pages Git integration](https://developers.cloudflare.com/pages/configuration/git-integration/), [Workers Builds configuration and runtime secrets](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).
+
 ## Deployment steps — not executed
 
 Use **new resources only**. Do not edit the existing `weekendwebsite` Worker or its DNS/routes.
 
-1. Select the frontend hostname (a new Pages project such as `weekend-send` is sufficient; custom DNS is optional) and a separate Worker name. The checked-in Worker name is `weekend-send-api`; no production routes or custom domain are defined.
+1. Use `send.weekendwebsolutions.com` for the frontend, backed by a new Pages project `weekend-send`, and a separate API Worker. The checked-in Worker name is `weekend-send-api`; no production routes or custom domain are defined.
 2. In the existing Linode account, choose a **dedicated private bucket** for this application. Use the exact S3 endpoint hostname and signing region for that cluster. Keep versioning off, block public reads/listing, and create restricted credentials for only this bucket with GET/PUT/DELETE permissions. Do not reuse broader account credentials. Browser S3 CORS is unnecessary because only the Worker accesses storage. Do not modify other buckets or their policies.
 3. Add a bucket lifecycle backstop scoped to `weekend-send/`, expiring objects after four days. Lifecycle timing is coarse; the API enforces precise expiry independently. Versioned objects, replication and backups need separate deletion policies; do not promise deletion of copies outside this application's control.
 4. Set `FRONTEND_ORIGIN`, `S3_ENDPOINT`, `S3_REGION`, and `S3_BUCKET` in `wrangler.jsonc`. Leave `UPLOADS_ENABLED=false` initially. Set three **Worker-only** secrets interactively (never commit them):
