@@ -64,7 +64,7 @@ Production frontend: **https://send.weekendwebsolutions.com**. Use two separate 
 
 | Setting | Pages frontend | Dedicated API Worker |
 | --- | --- | --- |
-| Project name | `weekend-send` | `weekend-send-api` |
+| Project name | `weekend-send` | `weekend-send` |
 | Git repository | `6qkcxgrzcd-pixel/weekend-send` | Same repository |
 | Production branch | `master` | `master` |
 | Root directory | Repository root | Repository root |
@@ -90,7 +90,7 @@ References: [Pages Git integration](https://developers.cloudflare.com/pages/conf
 
 Use **new resources only**. Do not edit the existing `weekendwebsite` Worker or its DNS/routes.
 
-1. Use `send.weekendwebsolutions.com` for the frontend, backed by a new Pages project `weekend-send`, and a separate API Worker. The checked-in Worker name is `weekend-send-api`; no production routes or custom domain are defined.
+1. Use `send.weekendwebsolutions.com` for the frontend, backed by a new Pages project `weekend-send`, and a separate API Worker. The checked-in Worker name is `weekend-send`; no production routes or custom domain are defined.
 2. In the existing Linode account, choose a **dedicated private bucket** for this application. Use the exact S3 endpoint hostname and signing region for that cluster. Keep versioning off, block public reads/listing, and create restricted credentials for only this bucket with GET/PUT/DELETE permissions. Do not reuse broader account credentials. Browser S3 CORS is unnecessary because only the Worker accesses storage. Do not modify other buckets or their policies.
 3. Add a bucket lifecycle backstop scoped to `weekend-send/`, expiring objects after four days. Lifecycle timing is coarse; the API enforces precise expiry independently. Versioned objects, replication and backups need separate deletion policies; do not promise deletion of copies outside this application's control.
 4. Set `FRONTEND_ORIGIN`, `S3_ENDPOINT`, `S3_REGION`, and `S3_BUCKET` in `wrangler.jsonc`. Leave `UPLOADS_ENABLED=false` initially. Set three **Worker-only** secrets interactively (never commit them):

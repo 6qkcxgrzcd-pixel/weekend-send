@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "weekend-send-api",
+  "name": "weekend-send",
   "main": "worker/index.js",
   "compatibility_date": "2026-10-22",
   "workers_dev": true,
@@ -16,6 +16,5 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TransferService"] }],
   "ratelimits": [{ "name": "EDGE_RATE", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],
   "triggers": { "crons": ["*/5 * * * *"] },
-  "observability": { "enabled": false },
-  "limits": { "cpu_ms": 10 }
+  "observability": { "enabled": false }
 }
