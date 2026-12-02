@@ -50,7 +50,7 @@ All defaults are enforced in `worker/service.js`, not just the UI:
 
 - 10 MiB plaintext / 10 MiB + 52 bytes RSv1 ciphertext; exact declared length checked while reading streamed/chunked bodies. Only RSv1 accepted.
 - Expiry choices: 1 hour, 1 day, 3 days. Metadata and download requests fail at the deadline, even when physical deletion is delayed.
-- Shared transactional quotas: 1 GiB reserved/stored, 1,000 reservations, 100 creates/day, 5 creates per IP hash/hour, 30 API requests per IP hash/minute, 300 API requests globally/minute, 2 GiB downloaded ciphertext/day. Fixed windows use UTC boundaries. Failed/abandoned creates count against request quotas. Failed GETs may count against egress.
+- Shared transactional quotas: 1 GiB reserved/stored, 1,000 reservations, 100 creates/day, 10 creates per IP hash/hour, 30 API requests per IP hash/minute, 300 API requests globally/minute, 2 GiB downloaded ciphertext/day. Fixed windows use UTC boundaries. Failed/abandoned creates count against request quotas. Failed GETs may count against egress.
 - Cloudflare edge limiter: 60 requests/IP/minute before the Durable Object (approximate per-location limit); shared Durable Object counters provide authoritative service-wide quotas. Cross-origin CORS checks are exact. They are not authentication; non-browser clients can spoof an Origin. Quotas, capabilities and the kill switch are the actual controls.
 - Maximum two active uploads to bound Worker memory. Timed body reads, 30-second S3 request timeout, upload leases and delayed cleanup for ambiguous storage writes. Whole-file browser encryption uses multiple buffers; this is intentionally not a large-file sender.
 - `UPLOADS_ENABLED=false` stops new reservations while existing ready downloads remain available.

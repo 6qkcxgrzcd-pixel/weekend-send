@@ -86,7 +86,7 @@ export class TransferService {
     const now = Date.now();
     await this.store.transaction(async tx => {
       const rules = [[`all:${Math.floor(now / 60000)}`, 300, 60000], [`ip:${ip}:${Math.floor(now / 60000)}`, 30, 60000]];
-      if (upload) rules.push([`upload:${ip}:${Math.floor(now / 3600000)}`, 5, 3600000], [`daily:${Math.floor(now / 86400000)}`, 100, 86400000]);
+      if (upload) rules.push([`upload:${ip}:${Math.floor(now / 3600000)}`, 10, 3600000], [`daily:${Math.floor(now / 86400000)}`, 100, 86400000]);
       const updates = [];
       for (const [key, limit, window] of rules) {
         const r = await tx.get(`rate:${key}`) || { count: 0, until: now + window };

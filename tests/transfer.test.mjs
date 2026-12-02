@@ -86,7 +86,7 @@ test('bounded chunked bodies cannot bypass limits without Content-Length',async(
 });
 test('concurrent reservations respect global capacity and per-IP upload rate',async()=>{
   const f=fixture(); await f.storage.put('stats',{bytes:1024**3-100,count:0});
-  const results=await Promise.all(Array.from({length:6},()=>f.request('/api/transfers','POST',JSON.stringify({size:100,ttl:3600}))));
+  const results=await Promise.all(Array.from({length:11},()=>f.request('/api/transfers','POST',JSON.stringify({size:100,ttl:3600}))));
   assert.equal(results.filter(r=>r.status===201).length,1);
   assert.ok(results.some(r=>r.status===429)); assert.equal((await f.storage.get('stats')).bytes,1024**3);
 });
