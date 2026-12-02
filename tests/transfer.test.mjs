@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { TransferService, MAX_BYTES, boundedBody, storageFor } from '../worker/service.js';
+import { TransferService, MAX_BYTES, boundedBody, storageFor, safeError } from '../worker/service.js';
 import worker from '../worker/index.js';
 import { presignR2 } from '../worker/sigv4.js';
 import { encryptBlob, decryptBlob, randomTempKey } from '../frontend/assets/crypto.js';
@@ -161,4 +161,12 @@ test('S3 adapter uses Workers-compatible manual redirect handling and rejects re
     await assert.rejects(store.delete('test'),{status:503});
     assert.deepEqual(requests,['PUT','GET','DELETE']);
   } finally { globalThis.fetch=originalFetch; }
+});
+
+test('unexpected-error diagnostics redact keys, tokens and storage URLs',()=>{
+  const env={S3_ACCESS_KEY_ID:'private-id',S3_SECRET_ACCESS_KEY:'private-secret',IP_HASH_SECRET:'private-hash'};
+  const error={name:'TypeError',message:'Failed private-id private-secret private-hash https://storage.example/file?signature=private-query Bearer private-token'};
+  const report=safeError(error,env), text=JSON.stringify(report);
+  for(const value of [...Object.values(env),'private-query','private-token','https://storage.example']) assert.ok(!text.includes(value));
+  assert.equal(report.name,'TypeError');
 });

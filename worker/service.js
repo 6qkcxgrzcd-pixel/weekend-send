@@ -43,6 +43,15 @@ export function storageFor(env) {
     delete: key => call('DELETE', key),
   };
 }
+// Log only unexpected failures, never request bodies, headers, or signed URLs.
+export function safeError(error, env) {
+  let message = String(error.message || 'Unknown failure');
+  for (const [name, value] of Object.entries(env)) {
+    if (/(?:KEY|SECRET)/.test(name) && typeof value === 'string' && value) message = message.split(value).join('[redacted]');
+  }
+  message = message.replace(/https?:\/\/[^\s]+/g, '[redacted-url]').replace(/Bearer\s+[^\s]+/gi, 'Bearer [redacted]');
+  return { name: ['Error', 'TypeError', 'RangeError', 'DOMException'].includes(error.name) ? error.name : 'Error', message: message.slice(0, 500) };
+}
 export class TransferService {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; this.store = ctx.storage; }
   async alarm() { await this.cleanup(); }
@@ -165,6 +174,9 @@ export class TransferService {
       });
       const object = await storageFor(this.env).get(`weekend-send/${id}`);
       return new Response(object.body, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(row.size) } });
-    } catch (error) { return json({ error: error.status ? error.message : 'Request failed. Please try again.' }, error.status || 500); }
+    } catch (error) {
+      if (!error.status) console.error('Weekend Send unexpected failure', safeError(error, this.env));
+      return json({ error: error.status ? error.message : 'Request failed. Please try again.' }, error.status || 500);
+    }
   }
 }
