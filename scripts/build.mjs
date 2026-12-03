@@ -11,7 +11,7 @@ if (api && (new URL(api).origin !== api || !api.startsWith('https://'))) throw E
 await fs.rm(target, { recursive: true, force: true }); await fs.cp(frontend, target, { recursive: true });
 await fs.mkdir(path.join(target, 'assets'), { recursive: true });
 await fs.writeFile(path.join(target, 'assets/config.js'), `// Generated public API origin. Never put secrets here.\nexport const API_BASE = ${JSON.stringify(api)};\n`);
-const headers = `/*\n  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'${api ? ' ' + api : ''}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Cache-Control: no-store\n  X-Robots-Tag: noindex, nofollow\n`;
+const headers = `/*\n  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; frame-src 'self'; img-src 'self' data:; connect-src 'self'${api ? ' ' + api : ''}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Cache-Control: no-store\n  X-Robots-Tag: noindex, nofollow\n`;
 await fs.writeFile(path.join(target, '_headers'), headers);
 await fs.writeFile(path.join(target, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 // Archive only the self-contained GPL application; never the proprietary site,

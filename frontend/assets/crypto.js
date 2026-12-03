@@ -312,3 +312,20 @@ export async function createChunkedEncryptContext(userPassword, tempKey, chunkSi
 
   return { header, encryptChunk };
 }
+
+// Validate the fixed-size RSv2 header before allocating buffers or deriving keys.
+// The service fixes chunk size; declared file size and every record are bounded.
+export async function createChunkedDecryptContext(header, userPassword, tempKey, expectedSize, expectedChunkSize) {
+  if (!(header instanceof Uint8Array) || header.length !== RSv2_HEADER_LEN || detectFormat(header) !== 'v2') throw Error('Invalid encrypted file header.');
+  const view = new DataView(header.buffer, header.byteOffset, header.byteLength);
+  const chunkSize = view.getUint32(8, true), totalSize = view.getBigUint64(12, true);
+  if (chunkSize !== expectedChunkSize || totalSize !== BigInt(expectedSize) || expectedSize < 1 || expectedSize > 2_000_000_000) throw Error('Invalid encrypted file size.');
+  const key = await deriveKey(userPassword, tempKey, header.slice(20, 36), 'decrypt');
+  const baseIV = header.slice(36, 48);
+  return async (record, index) => {
+    if (!Number.isInteger(index) || index < 0 || index >= Math.ceil(expectedSize / chunkSize)) throw Error('Invalid encrypted part.');
+    const expected = Math.min(chunkSize, expectedSize - index * chunkSize);
+    if (record.length !== expected + 20 || new DataView(record.buffer, record.byteOffset, record.byteLength).getUint32(0, true) !== expected + 16) throw Error('Incomplete encrypted part.');
+    return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deriveChunkIV(baseIV, index) }, key, record.subarray(4)));
+  };
+}

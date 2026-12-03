@@ -9,6 +9,7 @@
     "build": "node scripts/build.mjs",
     "test": "node --test tests/transfer.test.mjs",
     "test:browser": "node tests/browser.mjs",
+    "test:large": "node tests/browser-large.mjs",
     "check:worker": "wrangler deploy --config wrangler.jsonc --dry-run --outdir dist-worker",
     "deploy:worker": "wrangler deploy --config wrangler.jsonc"
   },

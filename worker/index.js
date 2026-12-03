@@ -9,7 +9,7 @@ export default {
     const allowed = env.FRONTEND_ORIGIN;
     const headers = { 'Access-Control-Allow-Origin': allowed, 'Vary': 'Origin', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
     if (origin && origin !== allowed) return new Response('Origin not allowed', { status: 403 });
-    if (request.method === 'OPTIONS') return new Response(null, { headers: { ...headers, 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '600' } });
+    if (request.method === 'OPTIONS') return new Response(null, { headers: { ...headers, 'Access-Control-Allow-Methods': 'GET, HEAD, POST, PUT, DELETE', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '600' } });
     if (env.EDGE_RATE && !(await env.EDGE_RATE.limit({ key: request.headers.get('CF-Connecting-IP') || 'local' })).success) return new Response('Too many requests', { status: 429, headers });
     if (env.STORAGE_MODE !== 'local' && (!env.IP_HASH_SECRET || !env.EDGE_RATE)) return new Response('Service is not configured', { status: 503, headers });
     const forwarded = new Headers(request.headers);

@@ -15,6 +15,7 @@ try {
     const content=Buffer.from('A private Weekend Send file.\nBinary bytes: \0\xff');
     await page.locator('#file').setInputFiles({name:'sample.txt',mimeType:'text/plain',buffer:content});
     await page.locator('#password').fill(password);
+    await page.locator('#ttl').selectOption('432000');
     await page.locator('#upload').click();
     await page.locator('#shared').waitFor({state:'visible'});
     const link=await page.locator('#share-link').inputValue(), key=new URLSearchParams(new URL(link).hash.slice(1)).get('k');

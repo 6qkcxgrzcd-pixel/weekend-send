@@ -12,7 +12,11 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the license.
 Modified 2026-12-01: Weekend Web interface; isolated Pages frontend and API
 Worker; Linode S3 endpoint support; sender upload/delete capabilities;
 strict limits, expiry and retrying cleanup; configuration, tests and docs.
-The RelaySecret crypto module is unchanged. Our modifications are GPLv3.
+Modified 2026-12-02: 2 GB RSv2 chunk transfers, five-day expiry, unlimited
+per-file downloads, streaming browser downloads and larger service quotas.
+The upstream encryption/KDF implementation is retained; a bounded RSv2
+header/record validation and decryption wrapper was added to crypto.js.
+Our modifications are GPLv3.
 
 Download the matching complete application source at ./source.zip.
 The archive includes the build scripts, Worker source, lockfile, upstream

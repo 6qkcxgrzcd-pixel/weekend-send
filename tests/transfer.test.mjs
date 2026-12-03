@@ -2,10 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { TransferService, MAX_BYTES, boundedBody, storageFor, safeError } from '../worker/service.js';
+import { TransferService, MAX_BYTES, LEGACY_MAX_BYTES, CHUNK_BYTES, CAPACITY, DAILY_EGRESS, boundedBody, storageFor, safeError } from '../worker/service.js';
 import worker from '../worker/index.js';
 import { presignR2 } from '../worker/sigv4.js';
-import { encryptBlob, decryptBlob, randomTempKey } from '../frontend/assets/crypto.js';
+import { encryptBlob, decryptBlob, randomTempKey, createChunkedEncryptContext, createChunkedDecryptContext } from '../frontend/assets/crypto.js';
 import * as upstream from '../upstream/crypto.js';
 class MemoryStorage {
   rows = new Map(); queue = Promise.resolve();
@@ -85,13 +85,13 @@ test('bounded chunked bodies cannot bypass limits without Content-Length',async(
   await assert.rejects(boundedBody(new Request('https://test',{method:'PUT',body,duplex:'half'}),100),{status:413});
 });
 test('concurrent reservations respect global capacity and per-IP upload rate',async()=>{
-  const f=fixture(); await f.storage.put('stats',{bytes:1024**3-100,count:0});
-  const results=await Promise.all(Array.from({length:11},()=>f.request('/api/transfers','POST',JSON.stringify({size:100,ttl:3600}))));
+  const f=fixture(); await f.storage.put('stats',{bytes:CAPACITY-100,count:0});
+  const results=await Promise.all(Array.from({length:101},()=>f.request('/api/transfers','POST',JSON.stringify({size:100,ttl:3600}))));
   assert.equal(results.filter(r=>r.status===201).length,1);
-  assert.ok(results.some(r=>r.status===429)); assert.equal((await f.storage.get('stats')).bytes,1024**3);
+  assert.ok(results.some(r=>r.status===429)); assert.equal((await f.storage.get('stats')).bytes,CAPACITY);
 });
 test('daily egress budget and upload kill switch',async()=>{
-  const f=fixture(),t=await upload(f); await f.storage.put('egress',{day:Math.floor(Date.now()/86400000),bytes:2*1024**3});
+  const f=fixture(),t=await upload(f); await f.storage.put('egress',{day:Math.floor(Date.now()/86400000),bytes:DAILY_EGRESS});
   assert.equal((await f.request(`/api/transfers/${t.id}/data`)).status,429);
   f.env.UPLOADS_ENABLED='false'; assert.equal((await f.request('/api/transfers','POST','{}')).status,503);
 });
@@ -116,7 +116,7 @@ test('Linode SigV4 signature verified independently with node crypto; secret abs
   await assert.rejects(presignR2({endpoint:'http://unsafe.example'}));
 });
 test('maximum-size real encrypted transfer succeeds with exact bytes', async()=>{
-  const f=fixture(),key=randomTempKey(),large=new Uint8Array(MAX_BYTES); large[0]=42; large[MAX_BYTES-1]=99;
+  const f=fixture(),key=randomTempKey(),large=new Uint8Array(LEGACY_MAX_BYTES); large[0]=42; large[LEGACY_MAX_BYTES-1]=99;
   const cipher=await encryptBlob(large,'',key);
   const t=await(await f.request('/api/transfers','POST',JSON.stringify({size:cipher.length,ttl:86400}))).json();
   assert.equal((await f.request(`/api/transfers/${t.id}/data`,'PUT',cipher,t.owner)).status,200);
@@ -169,4 +169,75 @@ test('unexpected-error diagnostics redact keys, tokens and storage URLs',()=>{
   const report=safeError(error,env), text=JSON.stringify(report);
   for(const value of [...Object.values(env),'private-query','private-token','https://storage.example']) assert.ok(!text.includes(value));
   assert.equal(report.name,'TypeError');
+});
+
+const hex = bytes => [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
+async function chunkedReservation(f, size, ttl=432000, password='secret') {
+  const key = randomTempKey();
+  const context = await createChunkedEncryptContext(password, key, CHUNK_BYTES, size);
+  const response = await f.request('/api/transfers', 'POST', JSON.stringify({ format: 2, plainSize: size, header: hex(context.header), ttl }));
+  assert.equal(response.status, 201);
+  return { ...await response.json(), key, context };
+}
+test('2 GB boundary, five-day expiry, server header validation, no allocation of whole files', async () => {
+  const f=fixture(), t=await chunkedReservation(f, MAX_BYTES);
+  const row=await f.storage.get(`t:${t.id}`);
+  assert.equal(row.plainSize,2_000_000_000); assert.equal(row.parts,239);
+  assert.ok(row.expires-Date.now()>432000000-5000);
+  for (const value of [MAX_BYTES+1, 0, 1.5]) {
+    const response=await f.request('/api/transfers','POST',JSON.stringify({format:2,plainSize:value,header:hex(t.context.header),ttl:432000}));
+    assert.equal(response.status,400);
+  }
+  const header=t.context.header.slice(); header[8]=1;
+  assert.equal((await f.request('/api/transfers','POST',JSON.stringify({format:2,plainSize:MAX_BYTES,header:hex(header),ttl:432000}))).status,400);
+});
+test('chunk upload order, authentication, completion, exact bytes, scanner-safe reads, unlimited downloads', async () => {
+  const f=fixture(), size=CHUNK_BYTES+23, t=await chunkedReservation(f,size);
+  assert.equal((await f.request(`/api/transfers/${t.id}/complete`,'POST',undefined,t.owner)).status,409);
+  const first=new Uint8Array(CHUNK_BYTES); first[0]=42; first[first.length-1]=77;
+  const last=new Uint8Array(23).fill(99);
+  const records=[await t.context.encryptChunk(first,0),await t.context.encryptChunk(last,1)];
+  assert.equal((await f.request(`/api/transfers/${t.id}/parts/1`,'PUT',records[1],t.owner)).status,409);
+  assert.equal((await f.request(`/api/transfers/${t.id}/parts/0`,'PUT',records[0])).status,403);
+  for(let i=0;i<2;i++) assert.equal((await f.request(`/api/transfers/${t.id}/parts/${i}`,'PUT',records[i],t.owner)).status,200);
+  assert.equal((await f.request(`/api/transfers/${t.id}/parts/0`,'PUT',records[0],t.owner)).status,409);
+  assert.equal((await f.request(`/api/transfers/${t.id}`)).status,410);
+  assert.equal((await f.request(`/api/transfers/${t.id}/complete`,'POST',undefined,t.owner)).status,200);
+  const info=await(await f.request(`/api/transfers/${t.id}`)).json(); assert.equal(info.format,2);
+  assert.equal((await f.request(`/api/transfers/${t.id}/parts/0`,'HEAD')).status,200);
+  assert.equal(await f.storage.get('egress'),undefined);
+  const decrypt=await createChunkedDecryptContext(t.context.header,'secret',t.key,size,CHUNK_BYTES);
+  for(let i=0;i<2;i++) {
+    const r=await f.request(`/api/transfers/${t.id}/parts/${i}`);
+    assert.deepEqual(await decrypt(new Uint8Array(await r.arrayBuffer()),i),i?last:first);
+  }
+  // More than five downloads remain available; visits and HEAD do not consume bytes.
+  for(let i=0;i<7;i++) assert.equal((await f.request(`/api/transfers/${t.id}/parts/1`)).status,200);
+  const wrong=await createChunkedDecryptContext(t.context.header,'wrong',t.key,size,CHUNK_BYTES);
+  await assert.rejects(wrong(records[0],0));
+  await assert.rejects(decrypt(records[1].slice(0,-1),1));
+  const tampered=records[0].slice(); tampered[20]^=1; await assert.rejects(decrypt(tampered,0));
+  assert.equal((await f.request(`/api/transfers/${t.id}/parts/2`)).status,404);
+  assert.equal((await f.request(`/api/transfers/${t.id}/data`)).status,404);
+  assert.equal((await f.request(`/api/transfers/${t.id}`,'DELETE',undefined,t.owner)).status,200);
+  assert.equal(f.objects.size,0);assert.equal((await f.storage.get('stats')).bytes,0);
+});
+test('chunk cleanup is bounded, retries retain quota, expiry closes access before deletion', async () => {
+  const f=fixture(),t=await chunkedReservation(f,12*CHUNK_BYTES);
+  const row=await f.storage.get(`t:${t.id}`);row.nextPart=12;row.status='ready';row.deadline=row.expires=Date.now()-1;
+  await f.storage.put(`t:${t.id}`,row);
+  for(let i=0;i<12;i++) f.objects.set(`weekend-send/${t.id}/parts/${i}`,new Uint8Array([i]));
+  assert.equal((await f.request(`/api/transfers/${t.id}/parts/0`)).status,410);
+  f.setFailDelete(true);await f.service.cleanup();assert.equal(f.objects.size,12);
+  f.setFailDelete(false);await f.service.cleanup();assert.equal(f.objects.size,2);
+  assert.ok((await f.storage.get('stats')).bytes>0);
+  await f.service.cleanup();assert.equal(f.objects.size,0);assert.equal((await f.storage.get('stats')).bytes,0);
+});
+test('chunk upload ambiguous storage failure retains in-flight object until delayed cleanup', async () => {
+  const f=fixture(),t=await chunkedReservation(f,20),bytes=await t.context.encryptChunk(new Uint8Array(20),0);
+  f.env.LOCAL_BUCKET.put=async(k,v)=>{f.objects.set(k,v);throw Error('lost after write');};
+  assert.equal((await f.request(`/api/transfers/${t.id}/parts/0`,'PUT',bytes,t.owner)).status,500);
+  await f.service.cleanup();assert.equal(f.objects.size,1);
+  const row=await f.storage.get(`t:${t.id}`);row.deadline=0;await f.storage.put(`t:${t.id}`,row);
+  await f.service.cleanup();assert.equal(f.objects.size,0);assert.equal((await f.storage.get('stats')).bytes,0);
 });
